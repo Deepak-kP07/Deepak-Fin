@@ -49,7 +49,12 @@ export async function api(path, { method = 'GET', body, timeoutMs = DEFAULT_TIME
       signal: controller.signal,
     })
   } catch (e) {
-    if (controller.signal.aborted) throw new ApiError('The server took too long to respond. Check your connection and try again.', 0)
+    if (controller.signal.aborted) {
+      // A save that timed out may still have gone through on the server — telling the user to
+      // just "try again" is how a loan payment or transaction ends up logged twice.
+      if (method !== 'GET') throw new ApiError('This is taking longer than usual and may still have saved. Refresh and check before trying again.', 0)
+      throw new ApiError('The server took too long to respond. Check your connection and try again.', 0)
+    }
     throw e
   } finally {
     clearTimeout(timer)
