@@ -4,6 +4,7 @@ import { DEFAULT_ACCENT } from '../lib/theme'
 import { useAuth } from './AuthProvider'
 import { clearCachedSummary, readCachedSummary, writeCachedSummary } from '../lib/dataCache'
 import { toast } from '../lib/toast'
+import { putBack, resetPending, takePending } from '../lib/refreshScope'
 
 // Same shape as the PWA's initial state, so every module can read its arrays before the first load.
 const EMPTY = {
@@ -16,7 +17,7 @@ const EMPTY = {
 const DataContext = createContext(null)
 
 // One /finance/summary load hydrates everything, the same model as the web app: mutations call
-// their endpoint, then refresh().
+// their endpoint, then refresh() — which, after a save, fetches only what that save touched.
 export function DataProvider({ children }) {
   const { user } = useAuth()
   const userId = user?.id
@@ -40,23 +41,47 @@ export function DataProvider({ children }) {
   const profileHold = useRef({})
   // Only the newest refresh may land: an older one that finishes last would show older data.
   const refreshSeq = useRef(0)
+  // Refreshes still on their way, seq -> the tables each asked for (null = everything). A new one
+  // also asks for whatever those were fetching, since landing it throws theirs away.
+  const inflight = useRef(new Map())
+  const dataRef = useRef(data)
+  dataRef.current = data
 
-  const refresh = useCallback(async () => {
+  // After a save, only the tables it could have changed come back (lib/refreshScope); app launch,
+  // pull-to-refresh and retry pass { full: true } and load everything.
+  const refresh = useCallback(async (opts) => {
+    // Passed around as a plain callback (.then(refresh), onRefresh={refresh}), so opts can be anything.
+    const full = opts?.full === true
     const forUser = userRef.current
     const seq = ++refreshSeq.current
+    let only = takePending()
+    if (full) only = null
+    const earlier = [...inflight.current.values()]
+    if (only && earlier.some((o) => o === null)) only = null
+    if (only) only = [...new Set([...only, ...earlier.flat()])]
+    inflight.current.set(seq, only)
     try {
-      const summary = await api('/finance/summary')
+      const summary = await api(only ? `/finance/summary?only=${only.join(',')}` : '/finance/summary')
       if (userRef.current !== forUser || seq !== refreshSeq.current) return
       const held = profileHold.current
+      const hasProfile = !only || only.includes('profile')
       const profile = summary.profile && Object.keys(held).length ? { ...summary.profile, ...held } : summary.profile
-      setData({ ...EMPTY, ...summary, profile })
+      if (only) {
+        setData((d) => ({ ...d, ...summary, ...(hasProfile ? { profile } : {}) }))
+      } else {
+        setData({ ...EMPTY, ...summary, profile })
+      }
       setError(null)
       setLoaded(true)
       setFromCache(false)
-      if (forUser) writeCachedSummary(forUser, summary)
+      if (forUser) writeCachedSummary(forUser, only ? { ...dataRef.current, ...summary, ...(hasProfile ? { profile: summary.profile } : {}) } : summary)
     } catch (e) {
-      if (seq === refreshSeq.current) setError(e.message || 'Could not load your data')
+      if (seq === refreshSeq.current) {
+        putBack(only)
+        setError(e.message || 'Could not load your data')
+      }
     } finally {
+      inflight.current.delete(seq)
       if (seq === refreshSeq.current) setLoading(false)
     }
   }, [])
@@ -109,6 +134,7 @@ export function DataProvider({ children }) {
     setError(null)
     setLoaded(false)
     setFromCache(false)
+    resetPending()
     if (!userId) { setLoading(false); return }
     setLoading(true)
     let alive = true
@@ -117,7 +143,7 @@ export function DataProvider({ children }) {
       setData((d) => (d === EMPTY ? { ...EMPTY, ...cached } : d))
       setLoaded((l) => { if (!l) setFromCache(true); return true })
     })
-    refresh()
+    refresh({ full: true })
     return () => { alive = false }
   }, [userId, refresh])
 
