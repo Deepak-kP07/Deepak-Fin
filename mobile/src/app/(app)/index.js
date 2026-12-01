@@ -467,9 +467,9 @@ export default function Shell() {
   // Android's pull-to-refresh spinner just acknowledges the pull: it tucks away after a moment
   // and the reload carries on quietly, updating the screen when it lands — no spinner parked at
   // the top of the screen while the network is slow.
-  const pullRefresh = () => { setPulling(true); setTimeout(() => setPulling(false), 600); return refresh() }
+  const pullRefresh = () => { setPulling(true); setTimeout(() => setPulling(false), 600); return refresh({ full: true }) }
   const [retrying, setRetrying] = useState(false)
-  const retryLoad = async () => { setRetrying(true); try { await refresh() } finally { setRetrying(false) } }
+  const retryLoad = async () => { setRetrying(true); try { await refresh({ full: true }) } finally { setRetrying(false) } }
   // Before the first successful load there's nothing real to show: a skeleton while loading, a
   // retry screen if it failed. After that, a failed refresh keeps the last data on screen.
   const gate = !loaded ? (loading ? <LoadingSkeleton /> : loadError ? <LoadError message={loadError} onRetry={retryLoad} retrying={retrying} /> : null) : null

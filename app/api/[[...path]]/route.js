@@ -237,6 +237,43 @@ async function handleRoute(request, { params }) {
         const { data } = await applyOrder(supabase.from(table).select('*').eq('user_id', user.id), table)
         return data || []
       }
+      // ?only=loans,loan_payments,… — the phone app's refresh after a save asks for just the
+      // tables that save could have changed, instead of every table plus the full transaction
+      // history. No side effects here (budget-month closing, recurring entries, Kite syncs): those
+      // still run on the full loads the app does at launch and on pull-to-refresh.
+      const onlyParam = new URL(request.url).searchParams.get('only')
+      if (onlyParam) {
+        const loaders = {
+          accounts: () => readAll('accounts'), categories: () => readAll('categories'), transactions: () => readAll('transactions'),
+          budgets: () => readAll('budgets'), portfolios: () => readAll('portfolios'), holdings: () => readAll('holdings'), sips: () => readAll('sips'),
+          other_investments: () => readAll('other_investments'), kite_orders: () => readAll('kite_orders'), loans: () => readAll('loans'),
+          loan_payments: () => readAll('loan_payments'), bucket_list: () => readAll('bucket_list'),
+          lend_borrow: () => listLendBorrow(supabase, user), lend_repayments: () => listLendRepayments(supabase), lend_borrow_additions: () => listLendAdditions(supabase),
+          credit_cards: () => readAll('credit_cards'), credit_card_transactions: () => readAll('credit_card_transactions'),
+          scholarships: () => readAll('scholarships'), scholarship_payments: () => readAll('scholarship_payments'), money_rules: () => readAll('money_rules'),
+          recurring_transactions: () => readAll('recurring_transactions'),
+          money_profiles: () => listMoneyProfiles(supabase, user), money_profile_entries: () => listMoneyProfileEntries(supabase),
+          recurring_money_profile_entries: () => readAll('recurring_money_profile_entries'), budget_months: () => readAll('budget_months'),
+          budget_month_categories: () => readAll('budget_month_categories'), vault_items: () => readAll('vault_items'),
+          chit_funds: () => readAll('chit_funds'), chit_fund_payments: () => readAll('chit_fund_payments'),
+          profile: () => supabase.from('profiles').select('*').eq('id', user.id).maybeSingle().then((r) => r.data),
+        }
+        const keys = [...new Set(onlyParam.split(',').map((k) => (k.trim() === 'scheduled_transactions' ? 'transactions' : k.trim())))].filter((k) => loaders[k])
+        const results = await Promise.all(keys.map((k) => loaders[k]()))
+        const out = {}
+        keys.forEach((k, i) => { out[k] = results[i] })
+        // Same post-processing as the full load below, so a partial row looks exactly like a full one.
+        if (out.transactions) {
+          out.scheduled_transactions = out.transactions.filter((t) => t.status === 'scheduled')
+          out.transactions = out.transactions.filter((t) => t.status !== 'scheduled')
+        }
+        if (out.vault_items) out.vault_items = out.vault_items.map(({ encrypted_payload, ...rest }) => rest)
+        if (out.profile) {
+          const fresh = isKiteTokenFresh(out.profile.kite_access_token, out.profile.kite_access_token_at)
+          out.profile = { ...stripProfileSecrets(out.profile), kite_connected: !!fresh, kite_broken: !!out.profile.kite_last_error }
+        }
+        return cors(NextResponse.json(out))
+      }
       // A single indexed UPDATE, no-op when nothing's stale — cheap enough to run unconditionally
       // on every load rather than gating it behind a staleness check like the Kite syncs below.
       await closeStaleBudgetMonths(supabase, user.id).catch(() => {})

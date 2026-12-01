@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { loggedFeedback } from './feedback'
+import { noteSave } from './refreshScope'
 
 // The native app uses the same /api routes as the web app. It has no cookies, so it sends the
 // Supabase access token instead (see lib/supabase/server.js in the web project).
@@ -49,6 +50,8 @@ export async function api(path, { method = 'GET', body, timeoutMs = DEFAULT_TIME
       signal: controller.signal,
     })
   } catch (e) {
+    // We can't know whether a save that never got an answer went through: next refresh loads everything.
+    if (method !== 'GET') noteSave(path, false)
     if (controller.signal.aborted) {
       // A save that timed out may still have gone through on the server — telling the user to
       // just "try again" is how a loan payment or transaction ends up logged twice.
@@ -67,6 +70,9 @@ export async function api(path, { method = 'GET', body, timeoutMs = DEFAULT_TIME
   }
   const json = await res.json().catch(() => null)
   if (res.ok && method === 'POST' && LOGGED_ROUTE.test(path)) onLogged()
+  // Tells the next refresh() which tables this save could have changed (lib/refreshScope). The
+  // 401 retry above returns early, and its own inner call records the save instead.
+  if (method !== 'GET') noteSave(path, res.ok)
   if (!res.ok) throw new ApiError(json?.error || json?.message || `Request failed (${res.status})`, res.status)
   return json
 }
