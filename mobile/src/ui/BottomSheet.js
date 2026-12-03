@@ -36,7 +36,7 @@ export function BottomSheet({ open, onOpenChange, title, children }) {
     <Modal visible={!!open} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
       <View className="flex-1 justify-end" onLayout={onRootLayout}>
         <Pressable onPress={close} className="absolute inset-0 bg-black/60" />
-        <View className={tw('rounded-t-3xl border-t border-white/10 light:border-black/10 bg-[#141a28] light:bg-white glassy:glass-card')}
+        <View className={tw('rounded-t-3xl border-t border-white/10 light:border-black/10 bg-[#141a28] light:bg-white glassy:glass-sheet')}
           style={{ maxHeight: rootH ? (rootH - lift) * 0.92 : '92%', marginBottom: lift }}>
           <View className="mt-3 h-1 w-10 self-center rounded-full bg-white/20" />
           <View className="flex-row items-center justify-between px-5 pt-3">

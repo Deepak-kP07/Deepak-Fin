@@ -24,7 +24,7 @@ export function Select({ value, onChange, options, placeholder = '', className, 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent>
         <View className="flex-1 justify-end">
           <Pressable onPress={() => setOpen(false)} className="absolute inset-0 bg-black/60" />
-          <View className={tw('rounded-t-3xl border-t border-white/10 light:border-black/10 bg-[#141a28] light:bg-white px-3 pt-3 glassy:glass-card')} style={{ maxHeight: '70%', paddingBottom: insets.bottom + 12 }}>
+          <View className={tw('rounded-t-3xl border-t border-white/10 light:border-black/10 bg-[#141a28] light:bg-white px-3 pt-3 glassy:glass-sheet')} style={{ maxHeight: '70%', paddingBottom: insets.bottom + 12 }}>
             <View className="mb-2 h-1 w-10 self-center rounded-full bg-white/20" />
             {title ? <Text className={tw('px-2 pb-2 text-base font-semibold text-white light:text-slate-900')}>{title}</Text> : null}
             {options.length > 8 && (

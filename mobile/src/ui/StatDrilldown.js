@@ -10,7 +10,7 @@ export function StatDrilldown({ open, onClose, title, icon, accent = 'bg-accent-
   return (
     <Modal visible={!!open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable onPress={onClose} className="flex-1 items-center justify-center bg-black/60 p-4">
-        <Pressable onPress={() => {}} className={tw('w-full max-w-sm rounded-3xl border border-white/10 light:border-black/10 bg-[#141a28] light:bg-white p-6 glassy:glass-card')}>
+        <Pressable onPress={() => {}} className={tw('w-full max-w-sm rounded-3xl border border-white/10 light:border-black/10 bg-[#141a28] light:bg-white p-6 glassy:glass-sheet')}>
           <View className="flex-row items-start justify-between gap-3">
             <View className={tw('h-11 w-11 items-center justify-center rounded-2xl', chipBg)}>{icon ? <Icon as={icon} size={18} className={chipText} /> : null}</View>
             <Pressable onPress={onClose} hitSlop={8} className="rounded-lg p-1.5"><Icon as={X} size={16} className="text-slate-500" /></Pressable>

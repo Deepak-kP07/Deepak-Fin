@@ -14,6 +14,10 @@ const GLASS = {
   'glass-pill': 'bg-white/[.07] border-white/[.11]',
   'glass-hero': 'bg-accent-500/[.16] border-accent-300/[.22]',
   'glass-btn-primary': '',
+  // Anything that sits on top of the screen (sheets, the transaction form, dialogs, pickers).
+  // The web blurs what's behind a glass layer; React Native can't, so a see-through layer here
+  // just shows the screen underneath mixed into the form. Overlays get a solid surface instead.
+  'glass-sheet': 'bg-[#121725] border-white/[.12]',
 }
 export const GLASS_CLASSES = Object.values(GLASS).join(' ')
 const cache = new Map()

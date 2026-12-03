@@ -229,7 +229,7 @@ export default function TransactionScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-      <View className={tw('flex-1 bg-[#141a28] light:bg-white glassy:glass-card')} style={{ paddingTop: insets.top }}>
+      <View className={tw('flex-1 bg-[#141a28] light:bg-white glassy:glass-sheet')} style={{ paddingTop: insets.top }}>
         <View className="mx-auto mt-3 h-1 w-10 rounded-full bg-white/20" />
         <View className="flex-row items-center justify-between px-5 pt-3">
           <View>

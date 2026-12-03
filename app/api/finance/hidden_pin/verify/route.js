@@ -3,7 +3,7 @@ import { requireUser } from '@/lib/server/auth'
 import { verifyHiddenPin } from '@/lib/server/services/hiddenPin'
 
 export async function POST(request) {
-  const { supabase, user, cors, response } = await requireUser(request)
+  const { supabase, user, cors, response } = await requireUser(request, { full: true })
   if (response) return response
   const body = await request.json().catch(() => ({}))
   const result = await verifyHiddenPin(supabase, user, body)
