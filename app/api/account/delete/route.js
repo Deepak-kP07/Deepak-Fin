@@ -6,7 +6,7 @@ import { deleteUserAccount } from '@/lib/server/services/accountData'
 // { confirm: 'DELETE' } — the client only sends that after the user types it — so a stray or
 // replayed request without it can never remove an account.
 export async function POST(request) {
-  const { supabase, user, cors, response } = await requireUser(request)
+  const { supabase, user, cors, response } = await requireUser(request, { full: true })
   if (response) return response
   const body = await request.json().catch(() => ({}))
   if (body?.confirm !== 'DELETE') return cors(NextResponse.json({ error: 'Type DELETE to confirm' }, { status: 400 }))

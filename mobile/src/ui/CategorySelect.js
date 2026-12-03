@@ -40,7 +40,7 @@ export function CategorySelect({ value, onChange, categories = [], placeholder =
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent>
         <View className="flex-1 justify-end">
           <Pressable onPress={() => setOpen(false)} className="absolute inset-0 bg-black/60" />
-          <View className={tw('rounded-t-3xl border-t border-white/10 light:border-black/10 bg-[#141a28] light:bg-white px-4 pt-3 glassy:glass-card')} style={{ maxHeight: '75%', paddingBottom: insets.bottom + 12 }}>
+          <View className={tw('rounded-t-3xl border-t border-white/10 light:border-black/10 bg-[#141a28] light:bg-white px-4 pt-3 glassy:glass-sheet')} style={{ maxHeight: '75%', paddingBottom: insets.bottom + 12 }}>
             <View className="mb-3 h-1 w-10 self-center rounded-full bg-white/20" />
             <Text className={tw('pb-3 text-base font-semibold text-white light:text-slate-900')}>{title}</Text>
             {categories.length > 9 && (

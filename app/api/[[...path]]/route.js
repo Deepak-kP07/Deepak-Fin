@@ -129,7 +129,7 @@ async function handleRoute(request, { params }) {
       return cors(NextResponse.json({ ok: true }))
     }
     if (route === '/auth/me' && method === 'GET') {
-      const user = await currentUser(supabase)
+      const user = await currentUser(supabase, { full: true })
       if (user) {
         // Independent of each other (categories vs profiles) — run concurrently instead of
         // back-to-back, since each is its own network round trip to Supabase.
@@ -174,13 +174,13 @@ async function handleRoute(request, { params }) {
     // The native app calls this after every sign-in. It confirms email and signs in outside the
     // web callbacks above, so this is its only welcome hook — new confirmed accounts only, once.
     if (route === '/auth/welcome' && method === 'POST') {
-      const user = await currentUser(supabase)
+      const user = await currentUser(supabase, { full: true })
       if (!user) return cors(NextResponse.json({ error: 'Not authenticated' }, { status: 401 }))
       const sent = await welcomeIfNew(user).catch(() => false)
       return cors(NextResponse.json({ ok: true, sent }))
     }
     if (route === '/auth/google_welcome' && method === 'POST') {
-      const user = await currentUser(supabase)
+      const user = await currentUser(supabase, { full: true })
       if (user?.email && user.created_at && user.last_sign_in_at) {
         const isFirstSignIn = Math.abs(new Date(user.last_sign_in_at) - new Date(user.created_at)) < 15000
         if (isFirstSignIn) sendWelcomeOnce(user).catch(() => {})
@@ -276,7 +276,8 @@ async function handleRoute(request, { params }) {
       }
       // A single indexed UPDATE, no-op when nothing's stale — cheap enough to run unconditionally
       // on every load rather than gating it behind a staleness check like the Kite syncs below.
-      await closeStaleBudgetMonths(supabase, user.id).catch(() => {})
+      // Runs alongside the reads below rather than before them; only budget_months waits for it.
+      const staleMonthsClosed = closeStaleBudgetMonths(supabase, user.id).catch(() => {})
       let [accounts, categories, transactions, budgets, portfolios, holdings, sips, other_investments, kite_orders, loans, loan_payments, bucket_list, lend_borrow, lend_repayments, lend_borrow_additions, credit_cards, credit_card_transactions, scholarships, scholarship_payments, money_rules, recurring_transactions, money_profiles, money_profile_entries, recurring_money_profile_entries, budget_months, budget_month_categories, vault_items, chit_funds, chit_fund_payments, profile] = await Promise.all([
         readAll('accounts'),
         readAll('categories'),
@@ -307,7 +308,7 @@ async function handleRoute(request, { params }) {
         listMoneyProfiles(supabase, user),
         listMoneyProfileEntries(supabase),
         readAll('recurring_money_profile_entries'),
-        readAll('budget_months'),
+        staleMonthsClosed.then(() => readAll('budget_months')),
         readAll('budget_month_categories'),
         readAll('vault_items'),
         readAll('chit_funds'),

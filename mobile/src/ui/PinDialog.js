@@ -24,7 +24,7 @@ export function usePinDialog() {
     <Modal visible={!!state} transparent animationType="fade" onRequestClose={() => close(false)} statusBarTranslucent>
       <Pressable onPress={() => close(false)} className="flex-1 items-center justify-center bg-black/60 p-4">
         {state && (
-          <Pressable onPress={() => {}} className={tw('w-full max-w-sm rounded-3xl border border-white/10 light:border-black/10 bg-[#141a28] light:bg-white p-6 glassy:glass-card')}>
+          <Pressable onPress={() => {}} className={tw('w-full max-w-sm rounded-3xl border border-white/10 light:border-black/10 bg-[#141a28] light:bg-white p-6 glassy:glass-sheet')}>
             <View className="h-11 w-11 items-center justify-center rounded-2xl bg-accent-400/15"><Icon as={Lock} size={18} className="text-accent-200 light:text-accent-700" /></View>
             <Text className={tw('mt-4 text-sm font-semibold text-white light:text-slate-900')}>{state.title}</Text>
             {state.message ? <Text className={tw('mt-1 text-xs text-slate-400 light:text-slate-500')}>{state.message}</Text> : null}
