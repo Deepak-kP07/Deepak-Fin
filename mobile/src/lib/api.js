@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { secureStorage } from './secureStorage'
 import { loggedFeedback } from './feedback'
 import { noteSave } from './refreshScope'
 
@@ -32,9 +33,25 @@ function onLogged() {
   if (!quiet) loggedFeedback()
 }
 
+// getSession() renews an expired token first; with no connection that renewal retries for ~30s,
+// and every call used to sit through it before even trying. After a few seconds this goes ahead
+// with the token saved on the phone instead: offline the request then fails at once (and the app
+// shows the saved data), online an expired one gets a 401, which renews and retries below.
+const TOKEN_WAIT_MS = 5000
+async function accessToken() {
+  const fresh = supabase.auth.getSession().then(({ data }) => data.session?.access_token || null, () => null)
+  const late = new Promise((resolve) => setTimeout(() => resolve(undefined), TOKEN_WAIT_MS))
+  const token = await Promise.race([fresh, late])
+  if (token !== undefined) return token
+  try {
+    const raw = await secureStorage.getItem(supabase.auth.storageKey)
+    const saved = raw ? JSON.parse(raw) : null
+    return (saved?.currentSession ?? saved)?.access_token || null
+  } catch { return null }
+}
+
 export async function api(path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS } = {}, retried = false) {
-  const { data } = await supabase.auth.getSession()
-  const token = data.session?.access_token
+  const token = await accessToken()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   let res
