@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import * as WebBrowser from 'expo-web-browser'
 import { LinearGradient } from 'expo-linear-gradient'
 import * as Lucide from 'lucide-react-native'
 import {
   ArrowDown, ArrowUp, Bell, BookOpen, Camera, CheckCircle2, ChevronDown, Circle, ExternalLink, Eye, EyeOff, KeyRound, Landmark, LayoutDashboard,
-  Fingerprint, LayoutGrid, Link2, Lock, LogOut, Menu, Moon, Palette, Pencil, Play, Plus, RefreshCw, ShieldAlert, Smartphone, Sparkles, Star, Sun, Tag, Trash2, User, Volume2,
+  Fingerprint, LayoutGrid, Link2, Lock, LogOut, Menu, MessageSquare, Moon, Palette, Pencil, Play, Plus, RefreshCw, ShieldAlert, Smartphone, Sparkles, Star, Sun, Tag, Trash2, User, Volume2,
 } from 'lucide-react-native'
 import { Icon } from '../ui/Icon'
 import { Avatar } from '../ui/Avatar'
@@ -32,6 +32,8 @@ import { ADD_ACTION_META, MOBILE_MANDATORY_META, NAV_META } from '../lib/navMeta
 import { CHANGELOG } from '@/lib/changelog'
 import { GUIDE } from '@/lib/userGuide'
 import { dialog } from '../ui/Dialogs'
+import { SUPPORT_EMAIL } from '@/lib/constants/links'
+import Constants from 'expo-constants'
 
 // Native port of features/settings/* (SettingsShell and every panel). Drag-to-reorder lists on
 // the web use ↑/↓ buttons here; the Mobile nav phone preview uses tap-to-pick instead of drag.
@@ -141,7 +143,11 @@ function ProfilePanel({ data, user, onSaveProfile, onDeleteAccount, onSignOut })
       <SubmitButton className="mt-2" label={busy ? 'Saving…' : 'Save profile'} busy={busy} onPress={async () => { setBusy(true); try { await onSaveProfile({ full_name: form.full_name, age: form.age === '' ? null : Number(form.age) }) } finally { setBusy(false) } }} />
       <FingerprintLockRow />
       <LoggedSoundRow />
-      <Pressable onPress={onSignOut} className={tw('mt-6 flex-row items-center justify-center gap-2 rounded-xl border border-white/10 light:border-black/10 bg-white/[.04] light:bg-black/[.03] py-3.5 active:opacity-70')}>
+      <Pressable onPress={sendFeedback} className={tw('mt-6 flex-row items-center justify-center gap-2 rounded-xl border border-accent-300/30 bg-accent-400/10 py-3.5 active:opacity-70')}>
+        <Icon as={MessageSquare} size={16} className={tw('text-accent-200 light:text-accent-700')} />
+        <Text className={tw('text-sm font-semibold text-accent-100 light:text-accent-800')}>Send feedback</Text>
+      </Pressable>
+      <Pressable onPress={onSignOut} className={tw('mt-3 flex-row items-center justify-center gap-2 rounded-xl border border-white/10 light:border-black/10 bg-white/[.04] light:bg-black/[.03] py-3.5 active:opacity-70')}>
         <Icon as={LogOut} size={16} className={tw('text-slate-200 light:text-slate-700')} />
         <Text className={tw('text-sm font-semibold text-slate-100 light:text-slate-800')}>Sign out</Text>
       </Pressable>
@@ -561,6 +567,16 @@ function KitePanel({ data, refresh }) {
       </View>
     </View>
   )
+}
+
+// Opens an email to the developer with the app version and phone details filled in, so feedback
+// and bug reports from testers arrive with what's needed to act on them.
+function sendFeedback() {
+  const version = Constants.expoConfig?.version || ''
+  const subject = encodeURIComponent(`Personal Fin feedback (app ${version})`)
+  const body = encodeURIComponent(`\n\n\n---\nApp ${version} · Android ${Platform.Version}`)
+  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`)
+    .catch(() => dialog.alert('No email app found', `Send your feedback to ${SUPPORT_EMAIL}`))
 }
 
 function GuidePanel({ onClearAllData, onReplayTour }) {

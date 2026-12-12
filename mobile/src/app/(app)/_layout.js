@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications'
 import { colors } from '../../lib/theme'
 import { routeForUrl } from '../../lib/push'
 import { AppLockProvider } from '../../ui/AppLock'
+import { ErrorScreen } from '../../ui/ErrorScreen'
 
 // Everything behind sign-in. Forms open as modals; module screens push on top of the tabs.
 const MODALS = ['transaction']
@@ -24,6 +25,9 @@ function useNotificationTaps() {
     return () => sub.remove()
   }, [router])
 }
+
+// An unexpected error in any screen below shows a "Try again" screen instead of closing the app.
+export function ErrorBoundary(props) { return <ErrorScreen {...props} /> }
 
 export default function AppLayout() {
   useNotificationTaps()

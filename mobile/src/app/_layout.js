@@ -10,6 +10,7 @@ import { HiddenTxProvider } from '../state/HiddenTx'
 import { Loading } from '../components/ui'
 import { colors } from '../lib/theme'
 import { DialogHost, ToastHost } from '../ui/Dialogs'
+import { ErrorScreen } from '../ui/ErrorScreen'
 
 // A library still uses RN's deprecated ImageBackground; dev-only warning, not actionable here.
 LogBox.ignoreLogs(['ImageBackground is deprecated'])
@@ -29,6 +30,9 @@ function RootStack() {
     </Stack>
   )
 }
+
+// An unexpected error in any screen below shows a "Try again" screen instead of closing the app.
+export function ErrorBoundary(props) { return <ErrorScreen {...props} /> }
 
 export default function RootLayout() {
   return (
